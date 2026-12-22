@@ -183,18 +183,26 @@ export default function HomeScreen() {
     }, [fetchHomeData, fetchUnreadCount]),
   );
 
+  const showToastParam = params?.showToast;
+
   useEffect(() => {
-    if (params?.showToast === "success") {
-      setIsSuccessToastVisible(true);
+    if (showToastParam === "success") {
+      const showTimer = setTimeout(() => {
+        setIsSuccessToastVisible(true);
+      }, 0);
       timerRef.current = setTimeout(() => {
         setIsSuccessToastVisible(false);
         router.setParams({ showToast: undefined } as any);
       }, 2000);
+      return () => {
+        clearTimeout(showTimer);
+        if (timerRef.current) clearTimeout(timerRef.current);
+      };
     }
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [params?.showToast, router]);
+  }, [showToastParam, router]);
 
   const handleTriggerSOS = async () => {
     if (isSendingSos || sosCooldown > 0) return;

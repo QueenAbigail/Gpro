@@ -97,9 +97,11 @@ export default function AnnouncementDetailScreen() {
   }, [id]);
 
   useEffect(() => {
-    if (id) {
+    if (!id) return;
+    const initTimer = setTimeout(() => {
       fetchAnnouncementDetail();
-    }
+    }, 0);
+    return () => clearTimeout(initTimer);
   }, [id, fetchAnnouncementDetail]);
 
   const formatDate = (dateString?: string) => {

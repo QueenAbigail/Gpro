@@ -31,7 +31,8 @@ export default function ImageViewerModal({
   imageUrl,
   onClose,
 }: ImageViewerModalProps) {
-  const [aspectRatio, setAspectRatio] = useState<number>(4 / 3);
+  const [aspectMap, setAspectMap] = useState<Record<string, number>>({});
+  const aspectRatio = (imageUrl && aspectMap[imageUrl]) || 4 / 3;
 
   // Reanimated shared values untuk zoom & pan
   const scale = useSharedValue(1);
@@ -44,34 +45,33 @@ export default function ImageViewerModal({
   // Reset zoom & posisi saat modal dibuka / ditutup / ganti gambar
   useEffect(() => {
     if (visible) {
-      scale.value = 1;
-      savedScale.value = 1;
-      translateX.value = 0;
-      translateY.value = 0;
-      savedTranslateX.value = 0;
-      savedTranslateY.value = 0;
-      setAspectRatio(4 / 3); // default aspect ratio
+      scale.set(1);
+      savedScale.set(1);
+      translateX.set(0);
+      translateY.set(0);
+      savedTranslateX.set(0);
+      savedTranslateY.set(0);
     }
   }, [visible, imageUrl, scale, savedScale, translateX, translateY, savedTranslateX, savedTranslateY]);
 
   // 1. Gesture Cubit 2 Jari (Pinch-to-Zoom)
   const pinchGesture = Gesture.Pinch()
     .onUpdate((e) => {
-      scale.value = Math.max(0.8, savedScale.value * e.scale);
+      scale.set(Math.max(0.8, savedScale.get() * e.scale));
     })
     .onEnd(() => {
-      if (scale.value < 1) {
-        scale.value = withTiming(1);
-        savedScale.value = 1;
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
-        savedTranslateX.value = 0;
-        savedTranslateY.value = 0;
-      } else if (scale.value > 4) {
-        scale.value = withTiming(4);
-        savedScale.value = 4;
+      if (scale.get() < 1) {
+        scale.set(withTiming(1));
+        savedScale.set(1);
+        translateX.set(withTiming(0));
+        translateY.set(withTiming(0));
+        savedTranslateX.set(0);
+        savedTranslateY.set(0);
+      } else if (scale.get() > 4) {
+        scale.set(withTiming(4));
+        savedScale.set(4);
       } else {
-        savedScale.value = scale.value;
+        savedScale.set(scale.get());
       }
     });
 
@@ -79,20 +79,20 @@ export default function ImageViewerModal({
   const panGesture = Gesture.Pan()
     .averageTouches(true)
     .onUpdate((e) => {
-      if (scale.value > 1) {
-        translateX.value = savedTranslateX.value + e.translationX;
-        translateY.value = savedTranslateY.value + e.translationY;
+      if (scale.get() > 1) {
+        translateX.set(savedTranslateX.get() + e.translationX);
+        translateY.set(savedTranslateY.get() + e.translationY);
       }
     })
     .onEnd(() => {
-      if (scale.value <= 1) {
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
-        savedTranslateX.value = 0;
-        savedTranslateY.value = 0;
+      if (scale.get() <= 1) {
+        translateX.set(withTiming(0));
+        translateY.set(withTiming(0));
+        savedTranslateX.set(0);
+        savedTranslateY.set(0);
       } else {
-        savedTranslateX.value = translateX.value;
-        savedTranslateY.value = translateY.value;
+        savedTranslateX.set(translateX.get());
+        savedTranslateY.set(translateY.get());
       }
     });
 
@@ -100,16 +100,16 @@ export default function ImageViewerModal({
   const doubleTapGesture = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
-      if (scale.value > 1.2) {
-        scale.value = withTiming(1);
-        savedScale.value = 1;
-        translateX.value = withTiming(0);
-        translateY.value = withTiming(0);
-        savedTranslateX.value = 0;
-        savedTranslateY.value = 0;
+      if (scale.get() > 1.2) {
+        scale.set(withTiming(1));
+        savedScale.set(1);
+        translateX.set(withTiming(0));
+        translateY.set(withTiming(0));
+        savedTranslateX.set(0);
+        savedTranslateY.set(0);
       } else {
-        scale.value = withTiming(2.5);
-        savedScale.value = 2.5;
+        scale.set(withTiming(2.5));
+        savedScale.set(2.5);
       }
     });
 
@@ -139,7 +139,7 @@ export default function ImageViewerModal({
       statusBarTranslucent
     >
       <GestureHandlerRootView style={styles.modalRoot}>
-        <StatusBar barStyle="light-content" backgroundColor="rgba(15, 23, 42, 0.85)" />
+        <StatusBar barStyle="light-content" />
 
         {/* 1. Backdrop Area Gelap (Tap di mana saja di area kosong untuk menutup modal) */}
         <Pressable
@@ -180,8 +180,13 @@ export default function ImageViewerModal({
                 transition={150}
                 cachePolicy="memory-disk"
                 onLoad={(e) => {
-                  if (e.source.width && e.source.height) {
-                    setAspectRatio(e.source.width / e.source.height);
+                  if (imageUrl && e.source.width && e.source.height) {
+                    const ratio = e.source.width / e.source.height;
+                    setAspectMap((prev) =>
+                      prev[imageUrl] === ratio
+                        ? prev
+                        : { ...prev, [imageUrl]: ratio },
+                    );
                   }
                 }}
               />

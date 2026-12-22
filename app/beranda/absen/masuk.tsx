@@ -138,7 +138,7 @@ export default function AbsenMasukScreen() {
   const [capturedTime, setCapturedTime] = useState<Date | null>(null);
 
   const cameraRef = useRef<any>(null);
-  const watermarkRef = useRef<View>(null);
+  const watermarkRef = useRef<any>(null);
 
   const getAuthInfo = async () => {
     const { data } = await supabase.auth.getSession();
@@ -542,9 +542,14 @@ export default function AbsenMasukScreen() {
         setIsTooEarly(false);
       }
     }, 1000);
-    validateLocation();
-    fetchHistory();
-    return () => clearInterval(timer);
+    const initTimer = setTimeout(() => {
+      validateLocation();
+      fetchHistory();
+    }, 0);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(initTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -921,7 +926,7 @@ export default function AbsenMasukScreen() {
           <TouchableOpacity
             onPress={handleBukaKamera}
             disabled={!isLocationValid || hasCheckedIn || isTooEarly}
-            className={`w-full py-5 rounded-3xl items-center flex-row justify-center ${
+            className={`w-full py-5 rounded-3xl items-center flex-row justify-center will-change-pressable ${
               hasCheckedIn ? "mb-3" : "mb-10"
             } shadow-lg ${
               !isLocationValid || hasCheckedIn || isTooEarly

@@ -128,7 +128,10 @@ export default function LeaveHistoryScreen() {
   }, []);
 
   useEffect(() => {
-    fetchSubmissionHistory();
+    const initTimer = setTimeout(() => {
+      fetchSubmissionHistory();
+    }, 0);
+    return () => clearTimeout(initTimer);
   }, [fetchSubmissionHistory]);
 
   const getStatusStyle = (status: string) => {

@@ -26,40 +26,39 @@ export default function ChangePhotoScreen() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
   useEffect(() => {
+    const fetchCurrentProfilePhoto = async () => {
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          throw new Error("User tidak ditemukan");
+        }
+
+        const { data: profileData, error } = await getMyProfile();
+
+        if (error) {
+          throw error;
+        }
+
+        if (
+          profileData &&
+          profileData.avatar &&
+          profileData.avatar.trim() !== ""
+        ) {
+          setCurrentAvatar(profileData.avatar);
+        }
+      } catch (error) {
+        console.error("Gagal mengambil foto profil:", error);
+      } finally {
+        setIsFetchingAvatar(false);
+      }
+    };
+
     fetchCurrentProfilePhoto();
   }, []);
-
-  const fetchCurrentProfilePhoto = async () => {
-    setIsFetchingAvatar(true);
-    try {
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-
-      if (authError || !user) {
-        throw new Error("User tidak ditemukan");
-      }
-
-      const { data: profileData, error } = await getMyProfile();
-
-      if (error) {
-        throw error;
-      }
-
-      if (
-        profileData &&
-        profileData.avatar &&
-        profileData.avatar.trim() !== ""
-      ) {
-        setCurrentAvatar(profileData.avatar);
-      }
-    } catch (error) {
-      console.error("Gagal mengambil foto profil:", error);
-    } finally {
-      setIsFetchingAvatar(false);
-    }
-  };
 
   const handleUpload = () => {
     setLoading(true);

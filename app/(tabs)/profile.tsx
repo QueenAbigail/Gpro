@@ -242,7 +242,7 @@ export default function ProfileScreen() {
       {/* Teks Versi Aplikasi */}
       <View className="items-center pt-2 pb-6">
         <Text className="text-slate-400 text-xs font-semibold">
-          GlobalPro Mobile v1.3.0-Patch1
+          GlobalPro Mobile v1.4.0
         </Text>
       </View>
 

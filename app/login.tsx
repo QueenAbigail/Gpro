@@ -24,7 +24,7 @@ export default function LoginScreen() {
   const params = useLocalSearchParams();
 
   // 💡 STATE BARU: Buat referensi perpindahan kursor antar TextInput
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<any>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,50 +40,53 @@ export default function LoginScreen() {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
+    const initSystemSettings = async () => {
+      try {
+        const cachedData = await AsyncStorage.getItem(CACHE_KEY_APP_SETTINGS);
+        if (cachedData) {
+          const parsed = JSON.parse(cachedData);
+          if (parsed.appName) setAppName(parsed.appName);
+          if (parsed.appDescription) setAppDescription(parsed.appDescription);
+        }
+
+        const { data, error } = await supabase
+          .from("system_settings")
+          .select("*")
+          .eq("id", "default")
+          .single();
+
+        if (!error && data) {
+          if (data.appName) setAppName(data.appName);
+          if (data.appDescription) setAppDescription(data.appDescription);
+
+          await AsyncStorage.setItem(
+            CACHE_KEY_APP_SETTINGS,
+            JSON.stringify(data),
+          );
+        }
+      } catch (error) {
+        console.log("Background sync settings info:", error);
+      }
+    };
+
     initSystemSettings();
   }, []);
 
-  const initSystemSettings = async () => {
-    try {
-      const cachedData = await AsyncStorage.getItem(CACHE_KEY_APP_SETTINGS);
-      if (cachedData) {
-        const parsed = JSON.parse(cachedData);
-        if (parsed.appName) setAppName(parsed.appName);
-        if (parsed.appDescription) setAppDescription(parsed.appDescription);
-      }
-
-      const { data, error } = await supabase
-        .from("system_settings")
-        .select("*")
-        .eq("id", "default")
-        .single();
-
-      if (!error && data) {
-        if (data.appName) setAppName(data.appName);
-        if (data.appDescription) setAppDescription(data.appDescription);
-
-        await AsyncStorage.setItem(
-          CACHE_KEY_APP_SETTINGS,
-          JSON.stringify(data),
-        );
-      }
-    } catch (error) {
-      console.log("Background sync settings info:", error);
-    }
-  };
+  const errorParam = params?.error;
+  const messageParam = params?.message;
 
   useFocusEffect(
     useCallback(() => {
-      if (params?.error === "device_mismatch") {
+      if (errorParam === "device_mismatch") {
         setErrorMessage(
-          params?.message
-            ? String(params.message)
+          messageParam
+            ? String(messageParam)
             : "Akun terdeteksi di perangkat lain.",
         );
         setIsErrorModalVisible(true);
         router.setParams({ error: undefined, message: undefined } as any);
       }
-    }, [params?.error, params?.message, router]),
+    }, [errorParam, messageParam, router]),
   );
 
   const handleLogin = async () => {

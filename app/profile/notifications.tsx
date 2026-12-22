@@ -144,6 +144,12 @@ export default function NotificationsScreen() {
   const [liveBkoSubstitute, setLiveBkoSubstitute] = useState<any>(null);
   const [isBkoLoading, setIsBkoLoading] = useState(false);
 
+  const openSosLatest = params?.openSosLatest;
+  const openBkoLatest = params?.openBkoLatest;
+  const openBkoId = params?.openBkoId;
+  const openLeaveLatest = params?.openLeaveLatest;
+  const openLeaveId = params?.openLeaveId;
+
   // 1. Fetch data awal
   const fetchNotifications = useCallback(async () => {
     setLoading(true);
@@ -172,7 +178,7 @@ export default function NotificationsScreen() {
         setNotifications(formattedData);
 
         // Jika dibuka dari push notif SOS di status bar, buka modal otomatis
-        if (params?.openSosLatest === "true") {
+        if (openSosLatest === "true") {
           const sosItem = formattedData.find(
             (n) =>
               n.metadata?.type === "sos" ||
@@ -185,8 +191,8 @@ export default function NotificationsScreen() {
         }
 
         // Jika dibuka dari push notif Backup BKO, buka modal otomatis
-        if (params?.openBkoLatest === "true" || params?.openBkoId) {
-          const targetBkoId = params?.openBkoId ? String(params.openBkoId) : "";
+        if (openBkoLatest === "true" || openBkoId) {
+          const targetBkoId = openBkoId ? String(openBkoId) : "";
           const bkoItem =
             (targetBkoId
               ? formattedData.find(
@@ -217,8 +223,8 @@ export default function NotificationsScreen() {
         }
 
         // Jika dibuka dari push notif Perizinan (Cuti / Izin / Sakit / Tukar Shift), buka modal otomatis
-        if (params?.openLeaveLatest === "true" || params?.openLeaveId) {
-          const targetLeaveId = params?.openLeaveId ? String(params.openLeaveId) : "";
+        if (openLeaveLatest === "true" || openLeaveId) {
+          const targetLeaveId = openLeaveId ? String(openLeaveId) : "";
           const leaveItem =
             (targetLeaveId
               ? formattedData.find(
@@ -253,16 +259,18 @@ export default function NotificationsScreen() {
     }
     setLoading(false);
   }, [
-    params?.openSosLatest,
-    params?.openBkoLatest,
-    params?.openBkoId,
-    params?.openLeaveLatest,
-    params?.openLeaveId,
+    openSosLatest,
+    openBkoLatest,
+    openBkoId,
+    openLeaveLatest,
+    openLeaveId,
   ]);
 
   // 2. Setup Realtime dengan nama channel unik & Cleanup yang aman
   useEffect(() => {
-    fetchNotifications();
+    const initTimer = setTimeout(() => {
+      fetchNotifications();
+    }, 0);
     
     let channel: any;
 
@@ -304,6 +312,7 @@ export default function NotificationsScreen() {
 
     // Cleanup saat komponen unmount
     return () => {
+      clearTimeout(initTimer);
       if (channel) {
         supabase.removeChannel(channel);
       }
@@ -329,9 +338,11 @@ export default function NotificationsScreen() {
   // 4. Otomatis tarik profil lengkap (Foto, Jabatan, Site, HP) pengirim SOS jika belum ada
   useEffect(() => {
     if (!activeSosModal) {
-      setSosSenderProfile(null);
-      setIsSenderLoading(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setSosSenderProfile(null);
+        setIsSenderLoading(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const loadSenderDetails = async () => {
@@ -396,10 +407,12 @@ export default function NotificationsScreen() {
   // 4b. Otomatis tarik data LIVE tabel leaves (Status Pending/Approved/Rejected terkini) & profil pengaju
   useEffect(() => {
     if (!activeLeaveModal) {
-      setLiveLeaveRecord(null);
-      setLiveLeaveApplicant(null);
-      setIsLeaveLoading(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setLiveLeaveRecord(null);
+        setLiveLeaveApplicant(null);
+        setIsLeaveLoading(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const loadLiveLeaveDetails = async () => {
@@ -589,9 +602,11 @@ export default function NotificationsScreen() {
   // 4c. Otomatis tarik profil terbaru personel pengganti BKO saat modal dibuka
   useEffect(() => {
     if (!activeBkoModal) {
-      setLiveBkoSubstitute(null);
-      setIsBkoLoading(false);
-      return;
+      const resetTimer = setTimeout(() => {
+        setLiveBkoSubstitute(null);
+        setIsBkoLoading(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     const loadSubstituteDetails = async () => {

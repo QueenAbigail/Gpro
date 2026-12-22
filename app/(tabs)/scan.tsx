@@ -119,7 +119,7 @@ export default function GlobalScanScreen() {
   return (
     <View className="flex-1 bg-black">
       <CameraView
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
         facing="back"
         barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
         // 💡 Sekarang onBarcodeScanned panggil fungsinya terus, tapi di dalemnya udah ada gembok

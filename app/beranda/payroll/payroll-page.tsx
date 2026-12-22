@@ -10,32 +10,33 @@ export default function PayrollPage() {
   const [payrollData, setPayrollData] = useState<any[]>([]);
 
   useEffect(() => {
+    const fetchPayrollData = async () => {
+      try {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) return;
+
+        const { data, error } = await supabase
+          .from("payroll_payslips")
+          .select("*")
+          .eq("userId", user.id)
+          .eq("status", "published")
+          .order("createdAt", { ascending: false });
+
+        if (error) throw error;
+        setPayrollData(data || []);
+      } catch (error) {
+        console.error("Error fetching payroll:", error);
+        Alert.alert("Gagal", "Tidak dapat mengambil data slip gaji.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchPayrollData();
   }, []);
-
-  const fetchPayrollData = async () => {
-    try {
-      setLoading(true);
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) return;
-
-      const { data, error } = await supabase
-        .from("payroll_payslips")
-        .select("*")
-        .eq("userId", user.id)
-        .eq("status", "published")
-        .order("createdAt", { ascending: false });
-
-      if (error) throw error;
-      setPayrollData(data || []);
-    } catch (error) {
-      console.error("Error fetching payroll:", error);
-      Alert.alert("Gagal", "Tidak dapat mengambil data slip gaji.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const formatDate = (dateString: string) => {
     if (!dateString) return "-";

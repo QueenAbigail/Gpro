@@ -48,16 +48,18 @@ export default function NotificationPermissionModal({
 
   useEffect(() => {
     // Cek saat mount / user login
-    if (userId) {
-      checkPermission();
-    }
+    const initTimer = userId
+      ? setTimeout(() => {
+          checkPermission();
+        }, 0)
+      : null;
 
     // Pantau saat user kembali dari background / menu Settings HP
     const subscription = AppState.addEventListener(
       "change",
       (nextAppState: AppStateStatus) => {
         if (
-          appState.current.match(/inactive|background/) &&
+          appState.current?.match(/inactive|background/) &&
           nextAppState === "active"
         ) {
           checkPermission();
@@ -67,6 +69,7 @@ export default function NotificationPermissionModal({
     );
 
     return () => {
+      if (initTimer) clearTimeout(initTimer);
       subscription.remove();
     };
   }, [userId, checkPermission]);

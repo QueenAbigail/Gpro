@@ -1,5 +1,7 @@
+import { isRunningInExpoGo } from "expo";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
+import { AndroidImportance } from "expo-notifications";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { sendMobileNotification } from "./mobileApi";
@@ -51,13 +53,22 @@ export async function registerForPushNotificationsAsync(userId: string) {
     return null;
   }
 
+  // 💡 PERBAIKAN 3: Di Expo Go Android (SDK 58), modul push/channel tidak didukung penuh
+  if (isRunningInExpoGo()) {
+    return null;
+  }
+
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("default", {
-      name: "default",
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#FF231F7A",
-    });
+    try {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "default",
+        importance: AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#FF231F7A",
+      });
+    } catch (channelError) {
+      console.warn("Gagal menyiapkan channel notifikasi Android:", channelError);
+    }
   }
 
   const { status: existingStatus } = await Notifications.getPermissionsAsync();

@@ -88,7 +88,10 @@ export default function EmployeeListScreen() {
   }, []);
 
   useEffect(() => {
-    fetchEmployees();
+    const initTimer = setTimeout(() => {
+      fetchEmployees();
+    }, 0);
+    return () => clearTimeout(initTimer);
   }, [fetchEmployees]);
 
   // Logika Pencarian

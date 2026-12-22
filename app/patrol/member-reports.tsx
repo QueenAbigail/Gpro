@@ -111,7 +111,10 @@ export default function MemberReportsScreen() {
   };
 
   useEffect(() => {
-    fetchMemberReports();
+    const initTimer = setTimeout(() => {
+      fetchMemberReports();
+    }, 0);
+    return () => clearTimeout(initTimer);
   }, []);
 
   return (

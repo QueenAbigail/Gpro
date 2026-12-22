@@ -273,8 +273,13 @@ export default function AbsenPulangScreen() {
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
-    validateLocation();
-    return () => clearInterval(timer);
+    const initTimer = setTimeout(() => {
+      validateLocation();
+    }, 0);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(initTimer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -440,7 +445,7 @@ export default function AbsenPulangScreen() {
         <TouchableOpacity
           onPress={submitAbsenPulang}
           disabled={isButtonDisabled}
-          className={`w-full py-5 rounded-3xl items-center flex-row justify-center shadow-lg ${
+          className={`w-full py-5 rounded-3xl items-center flex-row justify-center shadow-lg will-change-pressable ${
             isButtonDisabled ? "bg-slate-300" : "bg-rose-600 active:bg-rose-700"
           }`}
         >

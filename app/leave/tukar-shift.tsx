@@ -153,9 +153,11 @@ export default function TukarShiftScreen() {
   // 💡 Kalkulasi Shift Pengganti
   useEffect(() => {
     if (!replacementUser?.id) {
-      setIsTargetShiftManual(false);
-      setTargetShiftType("Pilih Rekan Kerja Dahulu");
-      return;
+      const resetTimer = setTimeout(() => {
+        setIsTargetShiftManual(false);
+        setTargetShiftType("Pilih Rekan Kerja Dahulu");
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
     const fetchTargetShift = async () => {
       setIsCalculatingTargetShift(true);

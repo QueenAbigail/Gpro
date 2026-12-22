@@ -132,7 +132,10 @@ export default function AmbilBKOScreen() {
   };
 
   useEffect(() => {
-    fetchBKOData();
+    const initTimer = setTimeout(() => {
+      fetchBKOData();
+    }, 0);
+    return () => clearTimeout(initTimer);
   }, []);
 
   const handleAmbilBKO = async () => {

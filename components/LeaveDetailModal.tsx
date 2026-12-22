@@ -79,8 +79,10 @@ export default function LeaveDetailModal({
   // Fetch nama pengganti jika ada replacementUserId
   useEffect(() => {
     if (!visible || !leave) {
-      setReplacementName("Rekan Pengganti");
-      return;
+      const resetTimer = setTimeout(() => {
+        setReplacementName("Rekan Pengganti");
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     let isMounted = true;

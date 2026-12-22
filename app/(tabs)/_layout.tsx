@@ -39,7 +39,7 @@ export default function TabLayout() {
         options={{
           title: "Beranda",
           tabBarIcon: ({ color }) => (
-            <Ionicons name="home" size={24} color={color} />
+            <Ionicons name="home" size={24} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />
@@ -50,7 +50,7 @@ export default function TabLayout() {
         options={{
           title: "Patroli",
           tabBarIcon: ({ color }) => (
-            <Ionicons name="binoculars" size={24} color={color} />
+            <Ionicons name="binoculars" size={24} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />
@@ -77,7 +77,7 @@ export default function TabLayout() {
         options={{
           title: "Izin",
           tabBarIcon: ({ color }) => (
-            <Ionicons name="newspaper" size={24} color={color} />
+            <Ionicons name="newspaper" size={24} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />
@@ -88,7 +88,7 @@ export default function TabLayout() {
         options={{
           title: "Profil",
           tabBarIcon: ({ color }) => (
-            <Ionicons name="person" size={24} color={color} />
+            <Ionicons name="person" size={24} color={typeof color === "string" ? color : undefined} />
           ),
         }}
       />

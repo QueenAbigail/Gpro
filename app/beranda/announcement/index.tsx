@@ -109,7 +109,10 @@ export default function AnnouncementListScreen() {
   }, []);
 
   useEffect(() => {
-    fetchAnnouncements();
+    const initTimer = setTimeout(() => {
+      fetchAnnouncements();
+    }, 0);
+    return () => clearTimeout(initTimer);
   }, [fetchAnnouncements]);
 
   const onRefresh = () => {

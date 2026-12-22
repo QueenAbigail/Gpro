@@ -11,30 +11,30 @@ export default function UpdateModal() {
   const [latestVersion, setLatestVersion] = useState("");
 
   useEffect(() => {
+    const checkVersion = async () => {
+      try {
+        const localVersion = Constants.expoConfig?.version || "1.0.0";
+
+        const { data, error } = await supabase
+          .from("system_settings")
+          .select("AppVersions")
+          .single();
+
+        if (error || !data?.AppVersions) return;
+
+        const serverVersion = data.AppVersions;
+
+        if (needsNativeUpdate(localVersion, serverVersion)) {
+          setLatestVersion(serverVersion);
+          setShowModal(true);
+        }
+      } catch (err) {
+        console.error("Gagal ngecek versi:", err);
+      }
+    };
+
     checkVersion();
   }, []);
-
-  const checkVersion = async () => {
-    try {
-      const localVersion = Constants.expoConfig?.version || "1.0.0";
-
-      const { data, error } = await supabase
-        .from("system_settings")
-        .select("AppVersions")
-        .single();
-
-      if (error || !data?.AppVersions) return;
-
-      const serverVersion = data.AppVersions;
-
-      if (needsNativeUpdate(localVersion, serverVersion)) {
-        setLatestVersion(serverVersion);
-        setShowModal(true);
-      }
-    } catch (err) {
-      console.error("Gagal ngecek versi:", err);
-    }
-  };
 
   const handleRedirectToPlayStore = () => {
     const packageName =
