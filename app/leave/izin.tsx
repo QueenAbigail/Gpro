@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { uriToArrayBuffer } from "../../lib/imageUtils";
 import { sendLeaveSubmissionNotificationsAsync } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
 
@@ -103,7 +104,7 @@ export default function PengajuanIzinScreen() {
     if (!granted) return showAlert("Izin Ditolak", "Butuh akses galeri!", "warning");
     
     const result = await ImagePicker.launchImageLibraryAsync({ 
-      mediaTypes: ImagePicker.MediaTypeOptions.Images, 
+      mediaTypes: ["images"], 
       quality: 0.8 
     });
     
@@ -128,15 +129,18 @@ export default function PengajuanIzinScreen() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) throw new Error("Sesi tidak ditemukan");
 
-      // 1. Upload foto ke Supabase Storage
-      const fileExt = attachment.split('.').pop();
+      // 1. Upload foto ke Supabase Storage via ArrayBuffer (SDK 58 compatible)
+      const fileExt = (attachment.split(".").pop() || "jpg").toLowerCase();
+      const mimeExt = fileExt === "jpg" ? "jpeg" : fileExt;
       const fileName = `${authData.user.id}/izin_${Date.now()}.${fileExt}`;
-      const formData = new FormData();
-      formData.append("file", { uri: attachment, name: fileName, type: `image/${fileExt}` } as any);
+      const uploadBuffer = await uriToArrayBuffer(attachment);
 
       const { data: storageData, error: storageError } = await supabase.storage
         .from("leave-attachments")
-        .upload(fileName, formData);
+        .upload(fileName, uploadBuffer, {
+          contentType: `image/${mimeExt}`,
+          upsert: true,
+        });
       
       if (storageError) throw storageError;
 
@@ -225,7 +229,8 @@ export default function PengajuanIzinScreen() {
                   value={startDate}
                   mode="date"
                   display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={(_, d) => handleStartDateChange(d)}
+                  onValueChange={(_, d) => handleStartDateChange(d)}
+                  onDismiss={() => setShowStartPicker(false)}
                 />
               )}
             </View>
@@ -241,7 +246,8 @@ export default function PengajuanIzinScreen() {
                   mode="date"
                   minimumDate={startDate}
                   display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={(_, d) => handleEndDateChange(d)}
+                  onValueChange={(_, d) => handleEndDateChange(d)}
+                  onDismiss={() => setShowEndPicker(false)}
                 />
               )}
             </View>

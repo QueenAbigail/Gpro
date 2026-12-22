@@ -18,7 +18,7 @@ import {
 import ImageViewerModal from "../../components/ImageViewerModal";
 import ScreenHeader from "../../components/ScreenHeader";
 
-import { compressToWebP } from "../../lib/imageUtils";
+import { compressToWebP, uriToArrayBuffer } from "../../lib/imageUtils";
 import { getDistance } from "../../lib/locationUtils";
 import { getMyProfile, sendMobileNotification } from "../../lib/mobileApi";
 import { supabase } from "../../lib/supabase";
@@ -246,7 +246,7 @@ export default function PatrolInputScreen() {
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       quality: 0.8,
     });
     if (!result.canceled) processAndSavePhoto(result.assets[0].uri);
@@ -260,7 +260,7 @@ export default function PatrolInputScreen() {
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       quality: 0.8,
     });
     if (!result.canceled) processAndSavePhoto(result.assets[0].uri);
@@ -356,20 +356,7 @@ export default function PatrolInputScreen() {
           `Mengunggah foto bukti (${i + 1}/${photos.length})...`,
         );
         const fileName = `${userId}/${newPatrolId}_ev_${i + 1}.webp`;
-        let finalUploadData: any;
-
-        if (Platform.OS === "web") {
-          const res = await fetch(photoUri);
-          finalUploadData = await res.blob();
-        } else {
-          const formData = new FormData();
-          formData.append("file", {
-            uri: photoUri,
-            name: fileName,
-            type: "image/webp",
-          } as any);
-          finalUploadData = formData;
-        }
+        const uploadBuffer = await uriToArrayBuffer(photoUri);
 
         // Upload dengan mekanisme retry jika sinyal lapangan sempat terputus
         let uploadSuccess = false;
@@ -379,11 +366,8 @@ export default function PatrolInputScreen() {
             const { data: storageData, error: storageError } =
               await supabase.storage
                 .from("patrol-photos")
-                .upload(fileName, finalUploadData, {
-                  contentType:
-                    Platform.OS === "web"
-                      ? "image/webp"
-                      : "multipart/form-data",
+                .upload(fileName, uploadBuffer, {
+                  contentType: "image/webp",
                   upsert: true,
                 });
 

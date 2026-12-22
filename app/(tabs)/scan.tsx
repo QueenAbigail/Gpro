@@ -124,7 +124,9 @@ export default function GlobalScanScreen() {
         barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
         // 💡 Sekarang onBarcodeScanned panggil fungsinya terus, tapi di dalemnya udah ada gembok
         onBarcodeScanned={handleBarCodeScanned}
-      >
+      />
+
+      <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
         <View className="flex-1">
           <View style={styles.maskRow} />
           <View style={styles.maskCenter}>
@@ -149,7 +151,7 @@ export default function GlobalScanScreen() {
             </View>
           </View>
         </View>
-      </CameraView>
+      </View>
 
       <View className="absolute top-14 left-5">
         <TouchableOpacity

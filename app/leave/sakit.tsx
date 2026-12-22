@@ -19,7 +19,7 @@ import { sendLeaveSubmissionNotificationsAsync } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
 
 // 💡 IMPORT FUNGSI KOMPRESI DARI LIB LU
-import { compressToWebP } from "../../lib/imageUtils";
+import { compressToWebP, uriToArrayBuffer } from "../../lib/imageUtils";
 
 interface ModalConfig {
   visible: boolean;
@@ -116,7 +116,7 @@ export default function PengajuanSakitScreen() {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ["images"],
       quality: 0.8, // Kompresi tipis bawaan Expo
     });
 
@@ -153,34 +153,25 @@ export default function PengajuanSakitScreen() {
 
       const userId = authData.user.id;
 
-      let finalUploadData: any;
-      let uploadContentType = "";
+      let finalUploadData: ArrayBuffer;
+      let uploadContentType = "image/jpeg";
       let fileName = "";
 
       // 💡 LOGIC HYBRID + COMPRESSION
       if (Platform.OS === "web") {
-        // Di Web: Konversi jadi Blob (WebP compression Native nggak jalan di web, jadi biarin format aslinya)
         const fileExt = attachment.split(".").pop() || "jpg";
         const isPng = fileExt.toLowerCase() === "png";
         fileName = `${userId}/sakit_${Date.now()}.${isPng ? "png" : "jpg"}`;
 
-        const res = await fetch(attachment);
-        finalUploadData = await res.blob();
+        finalUploadData = await uriToArrayBuffer(attachment);
         uploadContentType = `image/${isPng ? "png" : "jpeg"}`;
       } else {
-        // Di HP (Android/iOS): Hajar kompresi ekstrim pakai WebP
+        // Di HP (Android/iOS): Hajar kompresi ekstrim pakai WebP + ArrayBuffer (SDK 58 compatible)
         const compressedUri = await compressToWebP(attachment, 0.7);
-        fileName = `${userId}/sakit_${Date.now()}.webp`; // Jadikan ekstensi webp
+        fileName = `${userId}/sakit_${Date.now()}.webp`;
 
-        const formData = new FormData();
-        formData.append("file", {
-          uri: compressedUri,
-          name: fileName,
-          type: "image/webp",
-        } as any);
-
-        finalUploadData = formData;
-        uploadContentType = "multipart/form-data";
+        finalUploadData = await uriToArrayBuffer(compressedUri);
+        uploadContentType = "image/webp";
       }
 
       // Upload ke bucket "leave-attachments"
@@ -316,7 +307,10 @@ export default function PengajuanSakitScreen() {
                   value={startDate}
                   mode="date"
                   display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={(_, selectedDate) => handleStartDateChange(selectedDate)}
+                  onValueChange={(_, selectedDate) =>
+                    handleStartDateChange(selectedDate)
+                  }
+                  onDismiss={() => setShowStartPicker(false)}
                 />
               )}
             </View>
@@ -341,7 +335,10 @@ export default function PengajuanSakitScreen() {
                   mode="date"
                   minimumDate={startDate}
                   display={Platform.OS === "ios" ? "spinner" : "default"}
-                  onChange={(_, selectedDate) => handleEndDateChange(selectedDate)}
+                  onValueChange={(_, selectedDate) =>
+                    handleEndDateChange(selectedDate)
+                  }
+                  onDismiss={() => setShowEndPicker(false)}
                 />
               )}
             </View>

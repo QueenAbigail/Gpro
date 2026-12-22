@@ -22,7 +22,7 @@ import {
 import ScreenHeader from "../../../components/ScreenHeader";
 
 import { formatDateIndo } from "../../../lib/dateUtils";
-import { compressToWebP } from "../../../lib/imageUtils";
+import { compressToWebP, uriToArrayBuffer } from "../../../lib/imageUtils";
 import { getDistance } from "../../../lib/locationUtils";
 import { getMyProfile } from "../../../lib/mobileApi";
 import { cancelTodayAttendanceReminderAsync } from "../../../lib/notifications";
@@ -663,25 +663,12 @@ export default function AbsenMasukScreen() {
       const localDateOnly = `${year}-${month}-${day}`;
       const fileName = `${authData.user.id}/masuk_${localDateOnly}.webp`;
 
-      let finalUploadData: any;
-      if (Platform.OS === "web") {
-        const res = await fetch(imageUriToUpload);
-        finalUploadData = await res.blob();
-      } else {
-        const formData = new FormData();
-        formData.append("file", {
-          uri: imageUriToUpload,
-          name: fileName,
-          type: "image/webp",
-        } as any);
-        finalUploadData = formData;
-      }
+      const uploadBuffer = await uriToArrayBuffer(imageUriToUpload);
 
       const { data: storageData, error: storageError } = await supabase.storage
         .from("attendance-photos")
-        .upload(fileName, finalUploadData, {
-          contentType:
-            Platform.OS === "web" ? "image/webp" : "multipart/form-data",
+        .upload(fileName, uploadBuffer, {
+          contentType: "image/webp",
           upsert: true,
         });
 
@@ -926,12 +913,13 @@ export default function AbsenMasukScreen() {
           <TouchableOpacity
             onPress={handleBukaKamera}
             disabled={!isLocationValid || hasCheckedIn || isTooEarly}
-            className={`w-full py-5 rounded-3xl items-center flex-row justify-center will-change-pressable ${
+            activeOpacity={0.8}
+            className={`w-full py-5 rounded-3xl items-center flex-row justify-center ${
               hasCheckedIn ? "mb-3" : "mb-10"
             } shadow-lg ${
               !isLocationValid || hasCheckedIn || isTooEarly
                 ? "bg-slate-300"
-                : "bg-blue-600 active:bg-blue-700"
+                : "bg-blue-600"
             }`}
           >
             <View className="w-10 h-10 bg-white/20 rounded-full items-center justify-center mr-3">
@@ -1172,8 +1160,19 @@ export default function AbsenMasukScreen() {
               </View>
             </>
           ) : (
-            <CameraView ref={cameraRef} style={{ flex: 1 }} facing="front">
-              <View className="flex-1 justify-between py-12 px-6 bg-black/20">
+            <View className="flex-1">
+              <CameraView ref={cameraRef} style={{ flex: 1 }} facing="front" />
+              <View
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                }}
+                pointerEvents="box-none"
+                className="justify-between py-12 px-6 bg-black/20"
+              >
                 <View className="flex-row items-center justify-between mt-6">
                   <TouchableOpacity
                     onPress={() => setIsCameraOpen(false)}
@@ -1197,7 +1196,7 @@ export default function AbsenMasukScreen() {
                   </TouchableOpacity>
                 </View>
               </View>
-            </CameraView>
+            </View>
           )}
         </View>
       )}

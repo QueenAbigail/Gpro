@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import ScreenHeader from "../../../components/ScreenHeader";
 import {
   ActivityIndicator,
-  Alert,
+  Modal,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -22,6 +22,17 @@ export default function AbsenPulangScreen() {
 
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isLoading, setIsLoading] = useState(false);
+  const [modalConfig, setModalConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message?: string;
+    type: "success" | "error";
+    shouldGoBack?: boolean;
+  }>({
+    visible: false,
+    title: "",
+    type: "success",
+  });
 
   const [isLocationValid, setIsLocationValid] = useState(false);
   const [locationMessage, setLocationMessage] = useState(
@@ -363,15 +374,21 @@ export default function AbsenPulangScreen() {
 
       setHasCheckedOut(true);
       setIsLoading(false);
-      Alert.alert("Absen Pulang Berhasil", "Selamat beristirahat!", [
-        { text: "OK", onPress: () => router.back() },
-      ]);
+      setModalConfig({
+        visible: true,
+        title: "Absen Pulang Berhasil",
+        type: "success",
+        shouldGoBack: true,
+      });
     } catch (error: any) {
       setIsLoading(false);
-      Alert.alert(
-        "Gagal Absen Pulang",
-        error.message || "Terjadi kesalahan server.",
-      );
+      setModalConfig({
+        visible: true,
+        title: "Gagal Absen Pulang",
+        message: error.message || "Terjadi kesalahan server.",
+        type: "error",
+        shouldGoBack: false,
+      });
     }
   };
 
@@ -445,8 +462,9 @@ export default function AbsenPulangScreen() {
         <TouchableOpacity
           onPress={submitAbsenPulang}
           disabled={isButtonDisabled}
-          className={`w-full py-5 rounded-3xl items-center flex-row justify-center shadow-lg will-change-pressable ${
-            isButtonDisabled ? "bg-slate-300" : "bg-rose-600 active:bg-rose-700"
+          activeOpacity={0.8}
+          className={`w-full py-5 rounded-3xl items-center flex-row justify-center shadow-lg ${
+            isButtonDisabled ? "bg-slate-300" : "bg-rose-600"
           }`}
         >
           {isLoading ? (
@@ -512,6 +530,67 @@ export default function AbsenPulangScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Modal Feedback Absen Pulang (seragam dengan halaman lain) */}
+      <Modal
+        transparent
+        visible={modalConfig.visible}
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={() => {
+          const goBack = modalConfig.shouldGoBack;
+          setModalConfig((prev) => ({ ...prev, visible: false }));
+          if (goBack) router.back();
+        }}
+      >
+        <View className="flex-1 bg-black/60 justify-center items-center px-6">
+          <View className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl items-center">
+            <View
+              className={`size-16 rounded-full items-center justify-center mb-4 ${
+                modalConfig.type === "success" ? "bg-emerald-50" : "bg-red-50"
+              }`}
+            >
+              <Ionicons
+                name={
+                  modalConfig.type === "success"
+                    ? "checkmark-circle"
+                    : "close-circle"
+                }
+                size={32}
+                color={modalConfig.type === "success" ? "#10b981" : "#ef4444"}
+              />
+            </View>
+
+            <Text
+              className={`text-slate-900 font-bold text-lg text-center ${
+                modalConfig.message ? "mb-2" : "mb-6"
+              }`}
+            >
+              {modalConfig.title}
+            </Text>
+
+            {!!modalConfig.message && (
+              <Text className="text-slate-500 text-sm text-center mb-6 leading-relaxed px-2">
+                {modalConfig.message}
+              </Text>
+            )}
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => {
+                const goBack = modalConfig.shouldGoBack;
+                setModalConfig((prev) => ({ ...prev, visible: false }));
+                if (goBack) router.back();
+              }}
+              className={`w-full py-3.5 rounded-2xl items-center shadow-sm ${
+                modalConfig.type === "success" ? "bg-emerald-500" : "bg-red-500"
+              }`}
+            >
+              <Text className="text-white font-bold text-sm">Oke</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }

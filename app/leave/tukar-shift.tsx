@@ -344,10 +344,11 @@ export default function TukarShiftScreen() {
                 value={myShiftDate}
                 mode="date"
                 display="default"
-                onChange={(e, date) => {
+                onValueChange={(_, date) => {
                   setShowMyDatePicker(false);
                   if (date) setMyShiftDate(date);
                 }}
+                onDismiss={() => setShowMyDatePicker(false)}
               />
             )}
           </View>
@@ -446,10 +447,11 @@ export default function TukarShiftScreen() {
                 value={targetShiftDate}
                 mode="date"
                 display="default"
-                onChange={(e, date) => {
+                onValueChange={(_, date) => {
                   setShowTargetDatePicker(false);
                   if (date) setTargetShiftDate(date);
                 }}
+                onDismiss={() => setShowTargetDatePicker(false)}
               />
             )}
           </View>

@@ -1,3 +1,4 @@
+import { File } from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
 import { Image, Platform } from "react-native";
 
@@ -64,4 +65,16 @@ export const compressToWebP = async (
     // Kalau gagal (misal format tidak didukung), fallback kembalikan foto aslinya biar app gak nge-crash
     return imageUri;
   }
+};
+
+/**
+ * Konversi URI file lokal menjadi ArrayBuffer untuk upload ke Supabase Storage.
+ * Menghindari error "Unsupported FormDataPart Implementation" di Expo SDK 58 / RN 0.88.
+ */
+export const uriToArrayBuffer = async (uri: string): Promise<ArrayBuffer> => {
+  if (Platform.OS === "web") {
+    const res = await fetch(uri);
+    return res.arrayBuffer();
+  }
+  return new File(uri).arrayBuffer();
 };
