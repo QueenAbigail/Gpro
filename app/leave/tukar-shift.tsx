@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getMyProfile, getPublicUsers } from "../../lib/mobileApi";
 import { sendLeaveSubmissionNotificationsAsync } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
 
@@ -82,19 +83,14 @@ export default function TukarShiftScreen() {
         if (!authData.user) return;
         setMyUserId(authData.user.id);
 
-        const { data: myProfile } = await supabase
-          .from("users")
-          .select("siteId")
-          .eq("id", authData.user.id)
-          .single();
+        const { data: myProfile } = await getMyProfile();
 
         if (myProfile?.siteId) {
-          const { data: friends } = await supabase
-            .from("users")
-            .select("id, name, employeeCode, role")
-            .eq("siteId", myProfile.siteId)
-            .neq("id", authData.user.id);
-          if (friends) setCoworkers(friends);
+          const { data: allPublicUsers } = await getPublicUsers(null);
+          const friends = (allPublicUsers || []).filter(
+            (u) => u.siteId === myProfile.siteId && u.id !== authData.user.id,
+          );
+          setCoworkers(friends);
         }
       } catch (error) {
         console.error("Gagal load data awal:", error);

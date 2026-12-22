@@ -11,6 +11,7 @@ import {
     View,
 } from "react-native";
 import ScreenHeader from "../../../components/ScreenHeader";
+import { getPublicUsers } from "../../../lib/mobileApi";
 import { supabase } from "../../../lib/supabase"; // Sesuaikan dengan path lib/supabase kamu
 
 export default function AnnouncementDetailScreen() {
@@ -38,13 +39,12 @@ export default function AnnouncementDetailScreen() {
       let creatorName = "Admin HRIS";
       let creatorRole = "HRD Pusat";
 
-      // 2. Fetch nama & posisi pembuat dari tabel users berdasarkan createdBy (userId)
+      // 2. Fetch nama & posisi pembuat via RPC get_public_users
       if (announcementData?.createdBy) {
-        const { data: userData } = await supabase
-          .from("users")
-          .select("name, role, position") // 👈 Ambil name, role, dan position
-          .eq("id", announcementData.createdBy)
-          .maybeSingle();
+        const { data: usersData } = await getPublicUsers([
+          announcementData.createdBy,
+        ]);
+        const userData = usersData?.[0];
 
         if (userData) {
           if (userData.name) creatorName = userData.name;

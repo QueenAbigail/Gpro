@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getMyProfile } from "../../lib/mobileApi";
 import { clearAttendanceRemindersAsync } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
 
@@ -42,21 +43,23 @@ export default function ProfileScreen() {
         return;
       }
 
-      const { data: profileData, error: profileError } = await supabase
-        .from("users")
-        .select(
-          `
-          *,
-          companies ( name ),
-          sites ( name )
-        `,
-        )
-        .eq("id", authData.user.id)
-        .maybeSingle();
+      const { data: profileData, error: profileError } = await getMyProfile();
 
       if (profileError) throw profileError;
 
-      setDbUser(profileData);
+      setDbUser(
+        profileData
+          ? {
+              ...profileData,
+              companies: profileData.companyName
+                ? { name: profileData.companyName }
+                : null,
+              sites: profileData.siteName
+                ? { name: profileData.siteName }
+                : null,
+            }
+          : null,
+      );
     } catch (error: any) {
       console.error("Gagal refresh profil:", error.message);
     } finally {

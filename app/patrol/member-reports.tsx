@@ -9,6 +9,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { getMyProfile, getPublicUsers } from "../../lib/mobileApi";
 import { supabase } from "../../lib/supabase";
 
 export default function MemberReportsScreen() {
@@ -25,12 +26,8 @@ export default function MemberReportsScreen() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) throw new Error("Sesi tidak ditemukan");
 
-      // 1. Ambil Profil User Logged In buat dapet siteId
-      const { data: myProfile } = await supabase
-        .from("users")
-        .select("siteId")
-        .eq("id", authData.user.id)
-        .single();
+      // 1. Ambil Profil User Logged In buat dapet siteId via RPC get_my_profile()
+      const { data: myProfile } = await getMyProfile();
 
       if (!myProfile?.siteId) return;
 
@@ -47,15 +44,13 @@ export default function MemberReportsScreen() {
       const totalPoints = locationsData?.length || 0;
       setTotalLocations(totalPoints);
 
-      // 3. Tarik Data User di Site ini (Kecuali diri sendiri)
-      // 💡 PERBAIKAN: Tarik kolom employeeCode dari database
-      const { data: siteUsers } = await supabase
-        .from("users")
-        .select("id, name, employeeCode")
-        .eq("siteId", myProfile.siteId)
-        .neq("id", authData.user.id);
+      // 3. Tarik Data User di Site ini (Kecuali diri sendiri) via RPC get_public_users()
+      const { data: allPublicUsers } = await getPublicUsers(null);
+      const siteUsers = (allPublicUsers || []).filter(
+        (u) => u.siteId === myProfile.siteId && u.id !== authData.user.id,
+      );
 
-      if (!siteUsers || siteUsers.length === 0) {
+      if (siteUsers.length === 0) {
         setMembersOnDuty([]);
         return;
       }

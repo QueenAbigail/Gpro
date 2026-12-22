@@ -21,7 +21,7 @@ export default function PayrollPage() {
       if (!user) return;
 
       const { data, error } = await supabase
-        .from("payrolls")
+        .from("payroll_payslips")
         .select("*")
         .eq("userId", user.id)
         .eq("status", "published")
@@ -99,7 +99,7 @@ export default function PayrollPage() {
               <View className="flex-row items-center">
                 <Ionicons name="calendar-outline" size={16} color="#bfdbfe" />
                 <Text className="text-blue-100 text-xs ml-2">
-                  Tanggal Terbit: {currentPayroll ? formatDate(currentPayroll.publishDate || currentPayroll.publish_date) : "-"}
+                  Tanggal Terbit: {currentPayroll ? formatDate(currentPayroll.publishDate) : "-"}
                 </Text>
               </View>
               <View className={currentPayroll ? "bg-emerald-400/20 px-2 py-1 rounded-md" : "bg-amber-400/20 px-2 py-1 rounded-md"}>
@@ -113,7 +113,7 @@ export default function PayrollPage() {
               activeOpacity={currentPayroll ? 0.8 : 1}
               onPress={() => {
                 if (currentPayroll) {
-                  handleOpenPdf(currentPayroll.pdfUrl || currentPayroll.pdf_url);
+                  handleOpenPdf(currentPayroll.pdfUrl);
                 } else {
                   Alert.alert("Info", "Slip gaji bulan ini belum diterbitkan oleh HR.");
                 }
@@ -145,7 +145,7 @@ export default function PayrollPage() {
               {payrollHistory.map((item, index) => (
                 <TouchableOpacity 
                   key={item.id}
-                  onPress={() => handleOpenPdf(item.pdfUrl || item.pdf_url)}
+                  onPress={() => handleOpenPdf(item.pdfUrl)}
                   className={`flex-row items-center justify-between p-4 ${
                     index !== payrollHistory.length - 1 ? "border-b border-gray-50" : ""
                   }`}
@@ -156,7 +156,7 @@ export default function PayrollPage() {
                     </View>
                     <View>
                       <Text className="text-gray-900 font-bold text-base mb-0.5">{item.month}</Text>
-                      <Text className="text-gray-400 text-xs">Tgl: {formatDate(item.publishDate || item.publish_date)}</Text>
+                      <Text className="text-gray-400 text-xs">Tgl: {formatDate(item.publishDate)}</Text>
                     </View>
                   </View>
 

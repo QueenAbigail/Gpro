@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { supabase } from "../lib/supabase";
+import { getPublicUsers } from "../lib/mobileApi";
 import ImageViewerModal from "./ImageViewerModal";
 
 export interface LeaveRecord {
@@ -87,11 +87,10 @@ export default function LeaveDetailModal({
     const fetchReplacement = async () => {
       try {
         if (leave.replacementUserId) {
-          const { data } = await supabase
-            .from("users")
-            .select("name")
-            .eq("id", leave.replacementUserId)
-            .maybeSingle();
+          const { data: users } = await getPublicUsers([
+            String(leave.replacementUserId),
+          ]);
+          const data = users?.[0];
 
           if (isMounted && data?.name) {
             setReplacementName(data.name);

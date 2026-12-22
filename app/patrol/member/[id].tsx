@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getPublicUsers } from "../../../lib/mobileApi";
 import { supabase } from "../../../lib/supabase";
 
 export default function MemberPatrolLocationsScreen() {
@@ -25,11 +26,9 @@ export default function MemberPatrolLocationsScreen() {
       setLoading(true);
 
       try {
-        const { data: memberProfile } = await supabase
-          .from("users")
-          .select("siteId")
-          .eq("id", id)
-          .single();
+        const memberId = Array.isArray(id) ? id[0] : String(id);
+        const { data: memberList } = await getPublicUsers([memberId]);
+        const memberProfile = memberList?.[0];
 
         if (!memberProfile?.siteId) return;
 

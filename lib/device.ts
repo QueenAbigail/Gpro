@@ -1,6 +1,7 @@
 import * as Application from "expo-application";
 import * as Device from "expo-device";
 import { Platform } from "react-native";
+import { checkDeviceBinding, getMyProfile } from "./mobileApi";
 import { supabase } from "./supabase";
 
 // 🛠️ HELPER: Penerjemah Pesan Error PostgreSQL / Supabase ke Bahasa User
@@ -70,11 +71,7 @@ export const handleDeviceVerification = async (
   try {
     // 🌐 SKENARIO 1: AKSES VIA WEB BROWSER
     if (Platform.OS === "web") {
-      const { data: userData, error: userError } = await supabase
-        .from("users")
-        .select("role, allowWebAppAccess")
-        .eq("id", userId)
-        .maybeSingle();
+      const { data: userData, error: userError } = await getMyProfile();
 
       if (userError) {
         console.error("🔴 [DEV DEBUG] Web check error:", userError);
@@ -145,54 +142,23 @@ export const handleDeviceVerification = async (
 
     const NAMA_TABEL = "device_bindings";
 
-    // KONDISI AWAL: Cek apakah DEVICE ID HP ini udah terikat dengan akun manapun?
-    const { data: deviceBinding, error: deviceError } = await supabase
-      .from(NAMA_TABEL)
-      .select("*")
-      .eq("deviceId", deviceId)
-      .maybeSingle();
+    // KONDISI AWAL: Cek status binding secara aman via RPC (tanpa membuka baris user lain)
+    const { data: bindingCheck, error: deviceError } =
+      await checkDeviceBinding(deviceId);
 
     if (deviceError) throw deviceError;
 
-    // --- SKENARIO A: DEVICE INI BELUM TERDAFTAR SAMA SEKALI ---
-    if (!deviceBinding) {
-      const { data: userBinding, error: userError } = await supabase
-        .from(NAMA_TABEL)
-        .select("*")
-        .eq("userId", userId)
-        .maybeSingle();
-
-      if (userError) throw userError;
-
-      if (userBinding && userBinding.deviceId !== deviceId) {
-        return {
-          success: false,
-          message:
-            "Akun Anda sudah terdaftar di perangkat lain. Silakan hubungi admin HRIS untuk reset Device ID.",
-        };
-      }
-
-      const { error: upsertError } = await supabase.from(NAMA_TABEL).upsert(
-        {
-          userId: userId,
-          deviceId: deviceId,
-          deviceName: deviceName,
-          deviceType: deviceType,
-          appVersion: appVersion,
-          lastUsed: new Date().toISOString(),
-        },
-        {
-          onConflict: "userId, deviceType",
-        },
-      );
-
-      if (upsertError) throw upsertError;
-
-      return { success: true, message: "Perangkat baru berhasil didaftarkan!" };
+    // --- SKENARIO A: DEVICE SUDAH TERIKAT KE AKUN LAIN ---
+    if (bindingCheck?.boundToOther) {
+      return {
+        success: false,
+        message:
+          "Perangkat ini sudah digunakan oleh akun lain. Satu perangkat hanya diizinkan untuk satu akun karyawan.",
+      };
     }
 
-    // --- SKENARIO B: DEVICE INI SUDAH TERDAFTAR DI DATABASE ---
-    if (deviceBinding.userId === userId) {
+    // --- SKENARIO B: DEVICE SUDAH TERIKAT KE AKUN INI ---
+    if (bindingCheck?.ownedByMe) {
       // 💡 UPDATE TERBARU: appVersion dan deviceName ikut di-update tiap login rutin
       await supabase
         .from(NAMA_TABEL)
@@ -201,16 +167,39 @@ export const handleDeviceVerification = async (
           appVersion: appVersion,
           deviceName: deviceName,
         })
+        .eq("userId", userId)
         .eq("deviceId", deviceId);
 
       return { success: true, message: "Device terverifikasi." };
-    } else {
+    }
+
+    // --- SKENARIO C: AKUN INI SUDAH TERIKAT KE PERANGKAT BERBEDA ---
+    if (bindingCheck?.userBoundToOtherDevice) {
       return {
         success: false,
         message:
-          "Perangkat ini sudah digunakan oleh akun lain. Satu perangkat hanya diizinkan untuk satu akun karyawan.",
+          "Akun Anda sudah terdaftar di perangkat lain. Silakan hubungi admin HRIS untuk reset Device ID.",
       };
     }
+
+    // --- SKENARIO D: DEVICE & AKUN BELUM TERIKAT -> DAFTARKAN ---
+    const { error: upsertError } = await supabase.from(NAMA_TABEL).upsert(
+      {
+        userId: userId,
+        deviceId: deviceId,
+        deviceName: deviceName,
+        deviceType: deviceType,
+        appVersion: appVersion,
+        lastUsed: new Date().toISOString(),
+      },
+      {
+        onConflict: "userId, deviceType",
+      },
+    );
+
+    if (upsertError) throw upsertError;
+
+    return { success: true, message: "Perangkat baru berhasil didaftarkan!" };
   } catch (error: any) {
     console.error("🔴 [DEV DEBUG] Error device verification raw:", error);
 

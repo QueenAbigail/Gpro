@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { getDistance } from "../../../lib/locationUtils";
+import { getMyProfile } from "../../../lib/mobileApi";
 import { supabase } from "../../../lib/supabase";
 import { sendActivityLog } from "../../../lib/tracker";
 
@@ -111,11 +112,7 @@ export default function AbsenPulangScreen() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) throw new Error("Gagal mengambil sesi.");
 
-      const { data: userData } = await supabase
-        .from("users")
-        .select("siteId, allowMobileAttendance, role")
-        .eq("id", authData.user.id)
-        .maybeSingle();
+      const { data: userData } = await getMyProfile();
 
       if (userData?.role === "SUPER_ADMIN") {
         setIsSuperAdmin(true);

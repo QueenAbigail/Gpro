@@ -24,6 +24,7 @@ import ScreenHeader from "../../../components/ScreenHeader";
 import { formatDateIndo } from "../../../lib/dateUtils";
 import { compressToWebP } from "../../../lib/imageUtils";
 import { getDistance } from "../../../lib/locationUtils";
+import { getMyProfile } from "../../../lib/mobileApi";
 import { cancelTodayAttendanceReminderAsync } from "../../../lib/notifications";
 import { supabase } from "../../../lib/supabase";
 import { sendActivityLog } from "../../../lib/tracker";
@@ -317,11 +318,7 @@ export default function AbsenMasukScreen() {
         await supabase.auth.getUser();
       if (authError || !authData.user) throw new Error("Gagal mengambil sesi.");
 
-      const { data: userData, error: userError } = await supabase
-        .from("users")
-        .select("siteId, allowMobileAttendance, role, name, employeeCode")
-        .eq("id", authData.user.id)
-        .maybeSingle();
+      const { data: userData, error: userError } = await getMyProfile();
 
       if (userError) throw userError;
 

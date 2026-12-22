@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getPublicUsers } from "../../lib/mobileApi";
 import { supabase } from "../../lib/supabase";
 
 export default function PatrolDetailScreen() {
@@ -79,12 +80,9 @@ export default function PatrolDetailScreen() {
           { name: string; employeeCode?: string }
         >();
         if (userIds.length > 0) {
-          const { data: reporters } = await supabase
-            .from("users")
-            .select("id, name, employeeCode")
-            .in("id", userIds);
+          const { data: reporters } = await getPublicUsers(userIds);
 
-          reporters?.forEach((u: any) => {
+          reporters?.forEach((u) => {
             userMap.set(u.id, {
               name: u.name || "Petugas",
               employeeCode: u.employeeCode || undefined,

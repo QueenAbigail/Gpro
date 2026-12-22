@@ -11,9 +11,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getMyProfile, sendMobileNotification } from "../../lib/mobileApi";
 import {
   registerForPushNotificationsAsync,
-  sendPushNotificationsAsync,
   syncAttendanceRemindersAsync,
 } from "../../lib/notifications";
 import { supabase } from "../../lib/supabase";
@@ -68,11 +68,7 @@ export default function HomeScreen() {
 
       const [userRes, attendanceRes, announcementsRes, readStatusesRes] =
         await Promise.all([
-          supabase
-            .from("users")
-            .select("*, sites ( name )")
-            .eq("id", user.id)
-            .maybeSingle(),
+          getMyProfile(),
           supabase
             .from("attendances")
             .select("*")
@@ -93,7 +89,12 @@ export default function HomeScreen() {
         ]);
 
       if (userRes.data) {
-        setDbUser(userRes.data);
+        setDbUser({
+          ...userRes.data,
+          sites: userRes.data.siteName
+            ? { name: userRes.data.siteName }
+            : null,
+        });
       }
       setDbAttendance(attendanceRes.data || {});
 
@@ -206,23 +207,6 @@ export default function HomeScreen() {
         return;
       }
 
-      const { data: siteUsers, error: fetchUsersError } = await supabase
-        .from("users")
-        .select("id, name, expoPushToken")
-        .eq("siteId", dbUser.siteId)
-        .neq("id", dbUser.id);
-
-      if (fetchUsersError || !siteUsers || siteUsers.length === 0) {
-        Alert.alert(
-          "Sinyal Terkirim",
-          "Tidak ada rekan kerja lain di site ini.",
-        );
-        return;
-      }
-
-      const senderName = dbUser.name || "Seorang Karyawan";
-      const nowIso = new Date().toISOString();
-
       // Coba dapatkan titik GPS pengirim secara cepat jika diizinkan
       let gpsCoords: { latitude: number; longitude: number } | null = null;
       try {
@@ -242,78 +226,13 @@ export default function HomeScreen() {
         console.log("GPS SOS tidak terbaca:", locErr);
       }
 
-      // Ambil nama site jika tersedia
-      let siteName = "Site Kerja";
-      if (dbUser.siteId) {
-        const { data: sData } = await supabase
-          .from("sites")
-          .select("name")
-          .eq("id", dbUser.siteId)
-          .maybeSingle();
-        if (sData?.name) siteName = sData.name;
-      }
+      const { error: sosError } = await sendMobileNotification({
+        eventType: "sos",
+        lat: gpsCoords?.latitude ?? null,
+        lng: gpsCoords?.longitude ?? null,
+      });
 
-      const resolvedSiteName = dbUser.sites?.name || siteName;
-      const resolvedPosition =
-        dbUser.position || dbUser.role || "Petugas Lapangan";
-      const resolvedAvatar = dbUser.avatar || null;
-
-      const sosPayload = {
-        route: "/profile/notifications",
-        type: "sos",
-        senderId: dbUser.id,
-        senderName: senderName,
-        senderPhone: dbUser.phoneNumber || null,
-        senderPosition: resolvedPosition,
-        senderRole: resolvedPosition,
-        senderAvatar: resolvedAvatar,
-        siteId: dbUser.siteId,
-        siteName: resolvedSiteName,
-        lat: gpsCoords?.latitude || null,
-        lng: gpsCoords?.longitude || null,
-        sentAt: nowIso,
-      };
-
-      const notificationInserts = siteUsers.map((member) => ({
-        userId: member.id,
-        type: "SYSTEM",
-        isRead: false,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        title: "🚨 SOS EMERGENCY!",
-        body: `${senderName} membutuhkan bantuan darurat di site kamu!`,
-        metadata: sosPayload,
-      }));
-
-      const { error: insertError } = await supabase
-        .from("notifications")
-        .insert(notificationInserts);
-
-      if (insertError) throw insertError;
-
-      // 🔔 Kirim Push Notification HANYA ke rekan satu site yang sama
-      const validPushTokens = siteUsers
-        .map((member) => member.expoPushToken)
-        .filter(
-          (t): t is string =>
-            Boolean(t) &&
-            typeof t === "string" &&
-            t.startsWith("ExponentPushToken"),
-        );
-
-      if (validPushTokens.length > 0) {
-        const pushMessages = validPushTokens.map((token) => ({
-          to: token,
-          sound: "default",
-          title: "🚨 SOS EMERGENCY!",
-          body: `${senderName} membutuhkan bantuan darurat di site kamu!`,
-          priority: "high" as const,
-          channelId: "default",
-          data: sosPayload,
-        }));
-
-        await sendPushNotificationsAsync(pushMessages);
-      }
+      if (sosError) throw sosError;
 
       setSosToastMessage(
         "Sinyal Darurat SOS berhasil dikirim ke seluruh tim site!",

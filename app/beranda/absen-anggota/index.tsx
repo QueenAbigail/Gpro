@@ -14,6 +14,7 @@ import {
   AttendanceNoPhotoModal,
   AttendancePhotoModal,
 } from "../../../components/AttendancePhotoModal";
+import { getMyProfile, getPublicUsers } from "../../../lib/mobileApi";
 import { supabase } from "../../../lib/supabase";
 
 type AttendanceSummary = {
@@ -84,18 +85,16 @@ export default function AbsenAnggotaScreen() {
           today.getMonth() + 1,
         ).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
-        // 1. Query User: jika Head Office, tarik seluruh site sekaligus agar rekap modal langsung tersedia
-        let usersQuery = supabase
-          .from("users")
-          .select("id, name, siteId")
-          .neq("id", authData.user.id);
-
-        if (!isHO) {
-          usersQuery = usersQuery.eq("siteId", targetSiteId);
-        }
-
-        const { data: usersData, error: usersError } = await usersQuery;
+        // 1. Query User: pakai RPC get_public_users (hanya kolom non-sensitif)
+        const { data: rawUsersData, error: usersError } =
+          await getPublicUsers(null);
         if (usersError) throw usersError;
+
+        const usersData = (rawUsersData || []).filter((u) => {
+          if (u.id === authData.user.id) return false;
+          if (!isHO) return u.siteId === targetSiteId;
+          return true;
+        });
 
         if (!usersData || usersData.length === 0) {
           if (isHO) {
@@ -315,23 +314,23 @@ export default function AbsenAnggotaScreen() {
         const { data: authData } = await supabase.auth.getUser();
         if (!authData.user) return;
 
-        // Ambil profil user dan data sitenya
-        const { data: myProfile } = await supabase
-          .from("users")
-          .select("id, role, siteId, sites(id, name, code)")
-          .eq("id", authData.user.id)
-          .single();
+        // Ambil profil user via RPC get_my_profile() dan kode site dari tabel sites
+        const { data: myProfile } = await getMyProfile();
 
         if (!myProfile?.siteId) {
           setIsFetching(false);
           return;
         }
 
-        const siteObj = Array.isArray(myProfile.sites)
-          ? myProfile.sites[0]
-          : myProfile.sites;
-        const sName = siteObj?.name || "";
-        const sCode = siteObj?.code || "";
+        let sName = myProfile.siteName || "";
+        let sCode = "";
+        const { data: mySite } = await supabase
+          .from("sites")
+          .select("name, code")
+          .eq("id", myProfile.siteId)
+          .maybeSingle();
+        if (mySite?.name) sName = mySite.name;
+        if (mySite?.code) sCode = mySite.code;
 
         // Deteksi apakah user dari Head Office
         const isHO =

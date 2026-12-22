@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 // 💡 PASTIKAN path import supabase ini bener sesuai struktur folder lu ya!
+import { getMyProfile } from "../../lib/mobileApi";
 import { supabase } from "../../lib/supabase";
 
 export default function ChangePhotoScreen() {
@@ -40,11 +41,7 @@ export default function ChangePhotoScreen() {
         throw new Error("User tidak ditemukan");
       }
 
-      const { data: profileData, error } = await supabase
-        .from("users")
-        .select("avatar")
-        .eq("id", user.id)
-        .single();
+      const { data: profileData, error } = await getMyProfile();
 
       if (error) {
         throw error;

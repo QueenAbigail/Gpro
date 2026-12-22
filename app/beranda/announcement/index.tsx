@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import ScreenHeader from "../../../components/ScreenHeader";
+import { getPublicUsers } from "../../../lib/mobileApi";
 import { supabase } from "../../../lib/supabase";
 
 interface AnnouncementItem {
@@ -73,13 +74,12 @@ export default function AnnouncementListScreen() {
 
       const creatorMap: Record<string, string> = {};
       if (creatorIds.length > 0) {
-        const { data: usersData } = await supabase
-          .from("users")
-          .select("id, name, role, position")
-          .in("id", creatorIds);
+        const { data: usersData } = await getPublicUsers(
+          creatorIds as string[],
+        );
 
         if (usersData) {
-          usersData.forEach((u: any) => {
+          usersData.forEach((u) => {
             creatorMap[u.id] = u.position || u.role || u.name || "Admin HRIS";
           });
         }

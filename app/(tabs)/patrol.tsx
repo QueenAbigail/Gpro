@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getMyProfile } from "../../lib/mobileApi";
 import { supabase } from "../../lib/supabase";
 
 export default function PatrolScreen() {
@@ -25,20 +26,22 @@ export default function PatrolScreen() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) return;
 
-      const { data: profile } = await supabase
-        .from("users")
-        .select("role, siteId, sites(id, name, code)")
-        .eq("id", authData.user.id)
-        .single();
+      const { data: profile } = await getMyProfile();
 
       if (!profile) return;
-      setUserRole(profile.role);
+      setUserRole(profile.role || "");
 
-      const siteObj = Array.isArray(profile.sites)
-        ? profile.sites[0]
-        : profile.sites;
-      const siteName = siteObj?.name || "";
-      const siteCode = siteObj?.code || "";
+      let siteName = profile.siteName || "";
+      let siteCode = "";
+      if (profile.siteId) {
+        const { data: siteInfo } = await supabase
+          .from("sites")
+          .select("name, code")
+          .eq("id", profile.siteId)
+          .maybeSingle();
+        if (siteInfo?.name) siteName = siteInfo.name;
+        if (siteInfo?.code) siteCode = siteInfo.code;
+      }
 
       const isHO =
         siteName.toLowerCase().includes("head office") || siteCode === "HO";

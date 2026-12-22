@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import ScreenHeader from "../../components/ScreenHeader";
+import { getMyProfile } from "../../lib/mobileApi";
 import { supabase } from "../../lib/supabase"; // Pastikan path ini benar
 
 export default function AccountInfoScreen() {
@@ -28,12 +29,7 @@ export default function AccountInfoScreen() {
 
         if (authError || !authData.user) throw new Error("Gagal ambil sesi user");
 
-        // 👇 Nanti lu tinggal ubah bagian select() ini kalau ada join tabel dll
-        const { data: accountData, error: accountError } = await supabase
-          .from("users")
-          .select(`*`)
-          .eq("id", authData.user.id)
-          .maybeSingle();
+        const { data: accountData, error: accountError } = await getMyProfile();
 
         if (accountError) throw accountError;
 

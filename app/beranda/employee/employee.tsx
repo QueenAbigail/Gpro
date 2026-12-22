@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getMyProfile, getPublicUsers } from "../../../lib/mobileApi";
 import { supabase } from "../../../lib/supabase"; // Sesuaikan path ini dengan lokasi file Anda
 
 export default function EmployeeListScreen() {
@@ -54,35 +55,30 @@ export default function EmployeeListScreen() {
       } = await supabase.auth.getUser();
       if (authError || !user) throw new Error("Gagal mengambil sesi user");
 
-      const { data: currentUser } = await supabase
-        .from("users")
-        .select("role, siteId, position")
-        .eq("id", user.id)
-        .single();
+      const { data: currentUser } = await getMyProfile();
 
       if (!currentUser) throw new Error("User tidak ditemukan");
 
-      // 2. Query data karyawan + Join tabel sites untuk mengambil nama site
-      let query = supabase
-        .from("users")
-        .select("*, sites(name)")
-        .order("name", { ascending: true });
-
-      // 3. LOGIKA FILTER: Jika bukan SUPER_ADMIN / HR_ADMIN, filter berdasarkan siteId
-      if (
-        currentUser.role !== "SUPER_ADMIN" &&
-        currentUser.role !== "HR_ADMIN"
-      ) {
-        query = query.eq("siteId", currentUser.siteId);
-      }
-
-      const { data, error } = await query;
+      // 2. Query data karyawan via RPC get_public_users (hanya kolom non-sensitif)
+      const { data, error } = await getPublicUsers(null);
 
       if (error) throw error;
 
       if (data) {
-        setEmployees(data);
-        setSections(formatSections(data));
+        const isGlobalRole =
+          currentUser.role === "SUPER_ADMIN" ||
+          currentUser.role === "HR_ADMIN";
+        const scoped = isGlobalRole
+          ? data
+          : data.filter((u) => u.siteId === currentUser.siteId);
+        const mapped = scoped
+          .map((u) => ({
+            ...u,
+            sites: u.siteName ? { name: u.siteName } : null,
+          }))
+          .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+        setEmployees(mapped);
+        setSections(formatSections(mapped));
       }
     } catch (error) {
       console.error("Error fetching employees:", error);
@@ -132,6 +128,7 @@ export default function EmployeeListScreen() {
         <Image
           source={{
             uri:
+              item.avatar ||
               item.photoUrl ||
               `https://ui-avatars.com/api/?name=${firstName}&background=0b5394&color=fff&size=128`,
           }}

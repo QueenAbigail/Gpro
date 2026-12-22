@@ -14,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getPublicUsers } from "@/lib/mobileApi";
 import { supabase } from "@/lib/supabase"; 
 import { formatDistanceToNow } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -348,42 +349,38 @@ export default function NotificationsScreen() {
           }
         }
 
-        // Query tabel users TANPA kolom photoUrl yang tidak ada di schema
-        let query = supabase
-          .from("users")
-          .select("id, name, avatar, position, role, phoneNumber, siteId");
-
+        let user = null;
         if (senderId) {
-          query = query.eq("id", senderId);
+          const { data: users, error } = await getPublicUsers([
+            String(senderId),
+          ]);
+          if (error) {
+            console.error("Gagal load detail profil pengirim SOS:", error);
+            setIsSenderLoading(false);
+            return;
+          }
+          user = users?.[0] || null;
         } else if (senderName) {
-          query = query.ilike("name", `%${senderName.trim()}%`);
+          const { data: users, error } = await getPublicUsers(null);
+          if (error) {
+            console.error("Gagal load detail profil pengirim SOS:", error);
+            setIsSenderLoading(false);
+            return;
+          }
+          const needle = senderName.trim().toLowerCase();
+          user =
+            (users || []).find((u) =>
+              (u.name || "").toLowerCase().includes(needle),
+            ) || null;
         } else {
           setIsSenderLoading(false);
           return;
         }
 
-        const { data: users, error } = await query.limit(1);
-        if (error) {
-          console.error("Gagal load detail profil pengirim SOS:", error);
-          setIsSenderLoading(false);
-          return;
-        }
-
-        const user = users?.[0];
         if (user) {
-          let siteName = null;
-          if (user.siteId) {
-            const { data: siteData } = await supabase
-              .from("sites")
-              .select("name")
-              .eq("id", user.siteId)
-              .maybeSingle();
-            siteName = siteData?.name;
-          }
-
           setSosSenderProfile({
             ...user,
-            siteName: siteName,
+            siteName: user.siteName || null,
           });
         }
       } catch (err) {
@@ -424,23 +421,14 @@ export default function NotificationsScreen() {
 
         const applicantId = meta.applicantId;
         if (applicantId) {
-          const { data: uData } = await supabase
-            .from("users")
-            .select("id, name, avatar, position, role, siteId")
-            .eq("id", applicantId)
-            .maybeSingle();
+          const { data: users } = await getPublicUsers([String(applicantId)]);
+          const uData = users?.[0];
 
           if (uData) {
-            let siteName = meta.siteName || null;
-            if (uData.siteId) {
-              const { data: sData } = await supabase
-                .from("sites")
-                .select("name")
-                .eq("id", uData.siteId)
-                .maybeSingle();
-              if (sData?.name) siteName = sData.name;
-            }
-            setLiveLeaveApplicant({ ...uData, siteName });
+            setLiveLeaveApplicant({
+              ...uData,
+              siteName: uData.siteName || meta.siteName || null,
+            });
           }
         }
       } catch (err) {
@@ -612,23 +600,14 @@ export default function NotificationsScreen() {
         const meta = activeBkoModal.metadata || {};
         const substituteId = meta.substituteId;
         if (substituteId) {
-          const { data: uData } = await supabase
-            .from("users")
-            .select("id, name, avatar, position, role, siteId")
-            .eq("id", substituteId)
-            .maybeSingle();
+          const { data: users } = await getPublicUsers([String(substituteId)]);
+          const uData = users?.[0];
 
           if (uData) {
-            let siteName = meta.siteName || null;
-            if (uData.siteId) {
-              const { data: sData } = await supabase
-                .from("sites")
-                .select("name")
-                .eq("id", uData.siteId)
-                .maybeSingle();
-              if (sData?.name) siteName = sData.name;
-            }
-            setLiveBkoSubstitute({ ...uData, siteName });
+            setLiveBkoSubstitute({
+              ...uData,
+              siteName: uData.siteName || meta.siteName || null,
+            });
           }
         }
       } catch (err) {

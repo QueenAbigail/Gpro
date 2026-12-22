@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { getMyProfile, getPublicUsers } from "../../../lib/mobileApi";
 import { sendBkoTakenNotificationsAsync } from "../../../lib/notifications";
 import { supabase } from "../../../lib/supabase";
 
@@ -60,21 +61,18 @@ export default function AmbilBKOScreen() {
       const { data: authData } = await supabase.auth.getUser();
       if (!authData.user) throw new Error("Sesi tidak ditemukan");
 
-      const { data: myProfile } = await supabase
-        .from("users")
-        .select("siteId")
-        .eq("id", authData.user.id)
-        .single();
+      const { data: myProfile } = await getMyProfile();
 
-      const { data: temanSite, error: temanError } = await supabase
-        .from("users")
-        .select("id, name")
-        .eq("siteId", myProfile?.siteId)
-        .neq("id", authData.user.id);
+      const { data: allPublicUsers, error: temanError } =
+        await getPublicUsers(null);
 
       if (temanError) throw temanError;
 
-      const listIdTeman = temanSite ? temanSite.map((t) => t.id) : [];
+      const temanSite = (allPublicUsers || []).filter(
+        (u) => u.siteId === myProfile?.siteId && u.id !== authData.user.id,
+      );
+
+      const listIdTeman = temanSite.map((t) => t.id);
 
       if (listIdTeman.length === 0) {
         setDaftarBerhalangan([]);
@@ -83,8 +81,8 @@ export default function AmbilBKOScreen() {
       }
 
       const mapNamaTeman: Record<string, string> = {};
-      temanSite?.forEach((t) => {
-        mapNamaTeman[t.id] = t.name;
+      temanSite.forEach((t) => {
+        mapNamaTeman[t.id] = t.name || "Karyawan";
       });
 
       const hariIni = new Date();
